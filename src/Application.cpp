@@ -214,11 +214,13 @@ void Application::initialize(Settings &settings, const Paths &paths)
 {
     assert(!this->initialized);
 
-    // Show changelog. Sessions that don't save settings could never record
-    // the answer, so they would ask on every start.
-    if (!this->args_.isFramelessEmbed && !this->args_.dontSaveSettings &&
+    // Show changelog
+    if (!this->args_.isFramelessEmbed &&
         getSettings()->currentVersion.getValue() != "" &&
-        getSettings()->currentVersion.getValue() != CHATTERINO_VERSION)
+        getSettings()->currentVersion.getValue() != CHATTERINO_VERSION &&
+        // Sessions that don't save settings could never record the answer,
+        // so they would ask on every start
+        !this->args_.dontSaveSettings)
     {
         auto *box = new QMessageBox(QMessageBox::Information, "Chatterino",
                                     "Show changelog?",

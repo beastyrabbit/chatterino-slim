@@ -823,36 +823,45 @@ void Notebook::performLayout(bool animated)
     const auto scale = this->scale();
     const auto tabHeight = int(NOTEBOOK_TAB_HEIGHT * scale);
     const auto spacing = static_cast<int>(2 * this->scale());
-    const bool showTabs = this->tabsShown();
-    // The add button belongs to the tab row
-    const bool showAddButton = showTabs && this->showAddButton_;
-    this->addButton_->setHidden(!showAddButton);
     const LayoutContext ctx{
         .left = spacing,
         .right = this->width() - spacing,
         .bottom = this->height(),
         .scale = scale,
         .tabHeight = tabHeight,
-        // Hidden tabs leave no empty strip behind
-        .minimumTabAreaSpace = showTabs ? static_cast<int>(tabHeight * 0.5) : 0,
-        .showTabs = showTabs,
-        .showAddButton = showAddButton,
-        .addButtonWidth = showAddButton ? tabHeight : 0,
+        .minimumTabAreaSpace = static_cast<int>(tabHeight * 0.5),
+        .addButtonWidth = this->showAddButton_ ? tabHeight : 0,
         .lineThickness = spacing,
         .tabSpacer = std::max(1, static_cast<int>(scale)),
         .buttonWidth = tabHeight,
         .buttonHeight = tabHeight - 1,
         .items = filteredItems,
     };
+    // Slim layout. Kept apart from the block above so upstream can change it
+    // without merge conflicts.
+    auto slimCtx = ctx;
+    slimCtx.showTabs = this->tabsShown();
+    // The add button belongs to the tab row
+    slimCtx.showAddButton = slimCtx.showTabs && this->showAddButton_;
+    this->addButton_->setHidden(!slimCtx.showAddButton);
+    if (!slimCtx.showTabs)
+    {
+        // Hidden tabs leave no empty strip behind
+        slimCtx.minimumTabAreaSpace = 0;
+    }
+    if (!slimCtx.showAddButton)
+    {
+        slimCtx.addButtonWidth = 0;
+    }
 
     if (this->tabLocation_ == NotebookTabLocation::Top ||
         this->tabLocation_ == NotebookTabLocation::Bottom)
     {
-        this->performHorizontalLayout(ctx, animated);
+        this->performHorizontalLayout(slimCtx, animated);
     }
     else
     {
-        this->performVerticalLayout(ctx, animated);
+        this->performVerticalLayout(slimCtx, animated);
     }
 
     if (this->hideSingleTab_)
@@ -861,7 +870,7 @@ void Notebook::performLayout(bool animated)
         this->updateTabVisibility();
     }
 
-    if (showTabs)
+    if (slimCtx.showTabs)
     {
         // raise elements
         for (auto &i : this->items_)
@@ -869,7 +878,7 @@ void Notebook::performLayout(bool animated)
             i.tab->raise();
         }
 
-        if (showAddButton)
+        if (slimCtx.showAddButton)
         {
             this->addButton_->raise();
         }
